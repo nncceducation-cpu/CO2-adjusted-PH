@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neonatal Eucapnic pH Calculator</title>
+<style>
+  :root{
+    --bg:#0f1b2d; --card:#ffffff; --ink:#1a2433; --muted:#5b6b7f;
+    --line:#e2e8f0; --brand:#0b6b6b; --brand2:#0d8a8a;
+    --accent:#f0f7f7; --warn:#b3261e; --ok:#1a7f37; --amber:#9a6a00;
+    --shadow:0 6px 24px rgba(15,27,45,.10);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:linear-gradient(180deg,#eef3f6,#e3ebf0);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--ink);line-height:1.5;padding:24px 14px 60px}
+  .wrap{max-width:920px;margin:0 auto}
+  header{text-align:center;margin-bottom:22px}
+  header h1{margin:0 0 4px;font-size:1.55rem;color:var(--bg)}
+  header p{margin:0;color:var(--muted);font-size:.9rem}
+  .tabs{display:flex;gap:8px;justify-content:center;margin:18px 0 22px;flex-wrap:wrap}
+  .tab{padding:10px 18px;border:1px solid var(--line);background:#fff;border-radius:999px;
+    cursor:pointer;font-size:.9rem;font-weight:600;color:var(--muted);transition:.15s}
+  .tab.active{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .panel{display:none}
+  .panel.active{display:block}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:720px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:20px 20px 22px;box-shadow:var(--shadow)}
+  .card h2{margin:0 0 4px;font-size:1.05rem;color:var(--brand)}
+  .card .sub{color:var(--muted);font-size:.82rem;margin:0 0 16px}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:.85rem;font-weight:600;margin-bottom:5px}
+  .field .hint{font-weight:400;color:var(--muted);font-size:.78rem}
+  .inrow{display:flex;align-items:center;gap:8px}
+  input[type=number]{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;
+    font-size:1rem;transition:.15s;-moz-appearance:textfield}
+  input[type=number]:focus{outline:none;border-color:var(--brand2);box-shadow:0 0 0 3px rgba(13,138,138,.15)}
+  .unit{color:var(--muted);font-size:.85rem;min-width:52px}
+  .results{margin-top:6px}
+  .res-hero{background:var(--accent);border-radius:12px;padding:16px;text-align:center;margin-bottom:14px}
+  .res-hero .lab{font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .res-hero .val{font-size:2.1rem;font-weight:700;color:var(--brand);line-height:1.1;margin-top:2px}
+  .res-hero .u{font-size:1rem;color:var(--muted);font-weight:500}
+  table.out{width:100%;border-collapse:collapse;font-size:.9rem}
+  table.out td{padding:7px 4px;border-bottom:1px solid var(--line)}
+  table.out td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+  table.out tr:last-child td{border-bottom:none}
+  .flag{margin-top:14px;padding:12px 14px;border-radius:10px;font-size:.88rem;font-weight:600;display:none}
+  .flag.show{display:block}
+  .flag.ok{background:#e6f4ea;color:var(--ok)}
+  .flag.warn{background:#fce8e6;color:var(--warn)}
+  .flag.amber{background:#fdf3e2;color:var(--amber)}
+  .norms{font-size:.78rem;color:var(--muted);margin-top:14px;border-top:1px dashed var(--line);padding-top:10px}
+  .norms b{color:var(--ink)}
+  details{margin-top:16px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:2px 16px}
+  summary{cursor:pointer;font-weight:600;padding:12px 0;font-size:.9rem}
+  details p,details li{font-size:.85rem;color:var(--muted)}
+  code{background:#f1f5f7;padding:1px 6px;border-radius:5px;font-size:.82rem}
+  footer{text-align:center;margin-top:26px;font-size:.78rem;color:var(--muted)}
+  .disclaimer{max-width:760px;margin:14px auto 0;font-size:.76rem;color:var(--muted);
+    background:#fff8ec;border:1px solid #f3e2bf;border-radius:10px;padding:12px 16px}
+  button.reset{margin-top:8px;background:none;border:1px solid var(--line);border-radius:8px;
+    padding:8px 14px;cursor:pointer;color:var(--muted);font-size:.82rem}
+  button.reset:hover{border-color:var(--brand2);color:var(--brand)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Neonatal Eucapnic pH Calculator</h1>
+    <p>Corrects umbilical artery pH for the respiratory (CO&#8322;) component to reveal the metabolic acidosis &mdash; a marker for newborns at risk of HIE.</p>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="euc">Eucapnic pH</div>
+    <div class="tab" data-tab="corr">pH corrected to target pCO&#8322;</div>
+    <div class="tab" data-tab="hh">Henderson&ndash;Hasselbalch</div>
+  </div>
+
+  <!-- ============ PANEL 1: EUCAPNIC pH ============ -->
+  <div class="panel active" id="euc">
+    <div class="grid">
+      <div class="card">
+        <h2>Umbilical artery blood gas</h2>
+        <p class="sub">Enter the measured values at birth.</p>
+        <div class="field">
+          <label>pH <span class="hint">(measured)</span></label>
+          <div class="inrow"><input type="number" id="e_ph" step="0.01" value="7.19"><span class="unit"></span></div>
+        </div>
+        <div class="field">
+          <label>pCO&#8322; <span class="hint">(measured)</span></label>
+          <div class="inrow"><input type="number" id="e_pco2" step="0.1" value="29"><span class="unit">mmHg</span></div>
+        </div>
+        <button class="reset" onclick="resetEuc()">Reset to example</button>
+        <div class="norms">
+          Neonatal reference (birth): <b>pH 7.28</b> &middot; <b>pCO&#8322; 53.8&nbsp;mmHg</b> &middot; <b>HCO&#8323; 24.5&nbsp;mEq/L</b>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Results</h2>
+        <p class="sub">Base deficit &amp; eucapnic pH (Racinet / Daboval).</p>
+        <div class="results">
+          <div class="res-hero">
+            <div class="lab">Neonatal eucapnic pH</div>
+            <div class="val" id="e_eupH">&ndash;</div>
+          </div>
+          <table class="out">
+            <tr><td>Expected HCO&#8323; (per actual pCO&#8322;)</td><td><span id="e_eHCO3">&ndash;</span> mEq/L</td></tr>
+            <tr><td>Actual HCO&#8323; (H&ndash;H equation)</td><td><span id="e_aHCO3">&ndash;</span> mEq/L</td></tr>
+            <tr><td>Eucapnic neonatal HCO&#8323;</td><td><span id="e_euHCO3">&ndash;</span> mEq/L</td></tr>
+            <tr><td><b>Base deficit (eucapnic)</b></td><td><b><span id="e_BD">&ndash;</span> mmol/L</b></td></tr>
+            <tr><td>pH&#8341; (respiratory reference)</td><td><span id="e_pHR">&ndash;</span></td></tr>
+          </table>
+          <div class="flag" id="e_flag"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ PANEL 2: pH CORRECTED ============ -->
+  <div class="panel" id="corr">
+    <div class="grid">
+      <div class="card">
+        <h2>Cord blood gas</h2>
+        <p class="sub">Correct the pH to any chosen pCO&#8322;.</p>
+        <div class="field">
+          <label>pH <span class="hint">(cord)</span></label>
+          <div class="inrow"><input type="number" id="c_ph" step="0.01" value="6.92"><span class="unit"></span></div>
+        </div>
+        <div class="field">
+          <label>pCO&#8322; <span class="hint">(cord, measured)</span></label>
+          <div class="inrow"><input type="number" id="c_pco2" step="0.1" value="100"><span class="unit">mmHg</span></div>
+        </div>
+        <div class="field">
+          <label>Target pCO&#8322; <span class="hint">(correct to)</span></label>
+          <div class="inrow"><input type="number" id="c_target" step="0.1" value="53.8"><span class="unit">mmHg</span></div>
+        </div>
+        <button class="reset" onclick="resetCorr()">Reset to example</button>
+      </div>
+
+      <div class="card">
+        <h2>Results</h2>
+        <p class="sub">pH corrected to the target pCO&#8322;.</p>
+        <div class="results">
+          <div class="res-hero">
+            <div class="lab">Corrected pH</div>
+            <div class="val" id="c_pHcorr">&ndash;</div>
+          </div>
+          <table class="out">
+            <tr><td>HCO&#8323; (from cord gas)</td><td><span id="c_y">&ndash;</span> mmol/L</td></tr>
+            <tr><td>Eucapnic HCO&#8323;</td><td><span id="c_euc">&ndash;</span> mmol/L</td></tr>
+            <tr><td>Slope a (y / x)</td><td><span id="c_a">&ndash;</span></td></tr>
+            <tr><td>Corrected HCO&#8323;</td><td><span id="c_HCO3corr">&ndash;</span> mmol/L</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ PANEL 3: HENDERSON-HASSELBALCH ============ -->
+  <div class="panel" id="hh">
+    <div class="grid">
+      <div class="card">
+        <h2>pH from HCO&#8323; &amp; pCO&#8322;</h2>
+        <p class="sub">pH = 6.1 + log&#8321;&#8320;(HCO&#8323; / (0.03 &times; pCO&#8322;))</p>
+        <div class="field"><label>HCO&#8323;</label>
+          <div class="inrow"><input type="number" id="h_hco3" step="0.1" value="21.4"><span class="unit">mmol/L</span></div></div>
+        <div class="field"><label>pCO&#8322;</label>
+          <div class="inrow"><input type="number" id="h_pco2" step="0.1" value="90"><span class="unit">mmHg</span></div></div>
+        <div class="res-hero"><div class="lab">pH</div><div class="val" id="h_ph">&ndash;</div></div>
+      </div>
+      <div class="card">
+        <h2>HCO&#8323; from pH &amp; pCO&#8322;</h2>
+        <p class="sub">HCO&#8323; = 10^(pH &minus; 6.1) &times; pCO&#8322; &times; 0.03</p>
+        <div class="field"><label>pH</label>
+          <div class="inrow"><input type="number" id="h2_ph" step="0.01" value="7"><span class="unit"></span></div></div>
+        <div class="field"><label>pCO&#8322;</label>
+          <div class="inrow"><input type="number" id="h2_pco2" step="0.1" value="90"><span class="unit">mmHg</span></div></div>
+        <div class="res-hero"><div class="lab">HCO&#8323;</div><div class="val" id="h2_hco3">&ndash;<span class="u"> mmol/L</span></div></div>
+      </div>
+    </div>
+  </div>
+
+  <details>
+    <summary>How the calculation works &amp; formulas</summary>
+    <p><b>Eucapnic pH method.</b> A hypoxic fetus first develops respiratory acidosis (high CO&#8322;), then metabolic acidosis. The eucapnic correction removes the respiratory component so the underlying metabolic acidosis can be judged against neonatal norms (pH 7.28, pCO&#8322; 53.8&nbsp;mmHg, HCO&#8323; 24.5&nbsp;mEq/L).</p>
+    <ul>
+      <li>Expected HCO&#8323; = ((pCO&#8322; &minus; 53.8) / 10) + 24.5</li>
+      <li>Actual HCO&#8323; = 10^(pH &minus; 7.62 + log&#8321;&#8320;(pCO&#8322;))</li>
+      <li>Eucapnic HCO&#8323; = Actual HCO&#8323; &times; 24.5 / Expected HCO&#8323;</li>
+      <li>Base deficit = 24.5 &minus; Eucapnic HCO&#8323;</li>
+      <li>pH&#8341; = 7.62 + log&#8321;&#8320;(Expected HCO&#8323; / pCO&#8322;)</li>
+      <li>Eucapnic pH = measured pH + 7.28 &minus; pH&#8341;</li>
+    </ul>
+    <p><b>Reference:</b> Daboval T, Ouellet P, Racinet C. Umbilical artery carbon dioxide decreases the risk for hypoxic-ischemic encephalopathy. <i>Acta Paediatrica</i> (2020) 109:2554&ndash;2561.</p>
+  </details>
+
+  <div class="disclaimer">
+    <b>Clinical decision support only.</b> This tool reproduces the calculations in the source spreadsheet for the Ottawa Hospital HIE-screening QI project. It does not replace clinical judgment or institutional protocols. Verify inputs and interpret results in the full clinical context. Common thresholds cited in the protocol: umbilical artery pH &lt; 7.0 and base deficit &ge; 12&nbsp;mmol/L.
+  </div>
+
+  <footer>Works fully offline &middot; no data leaves this device &middot; built from &ldquo;Neonatal Eucapnic Ph&rdquo; spreadsheet</footer>
+</div>
+
+<script>
+  var LOG10 = function(x){ return Math.log(x)/Math.LN10; };
+  var f2 = function(x){ return (isFinite(x)? x.toFixed(2) : "–"); };
+  var f3 = function(x){ return (isFinite(x)? x.toFixed(3) : "–"); };
+  var f4 = function(x){ return (isFinite(x)? x.toFixed(4) : "–"); };
+
+  // ---- Tabs ----
+  document.querySelectorAll('.tab').forEach(function(t){
+    t.addEventListener('click', function(){
+      document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('active');});
+      document.querySelectorAll('.panel').forEach(function(x){x.classList.remove('active');});
+      t.classList.add('active');
+      document.getElementById(t.dataset.tab).classList.add('active');
+    });
+  });
+
+  // ---- Method 1: Eucapnic pH ----
+  function calcEuc(){
+    var pH   = parseFloat(document.getElementById('e_ph').value);
+    var pCO2 = parseFloat(document.getElementById('e_pco2').value);
+    var eHCO3 = ((pCO2 - 53.8)/10) + 24.5;
+    var aHCO3 = Math.pow(10, pH - 7.62 + LOG10(pCO2));
+    var euHCO3 = aHCO3 * 24.5 / eHCO3;
+    var BD = 24.5 - euHCO3;
+    var pHR = 7.62 + LOG10(eHCO3 / pCO2);
+    var eupH = pH + 7.28 - pHR;
+
+    document.getElementById('e_eHCO3').textContent  = f2(eHCO3);
+    document.getElementById('e_aHCO3').textContent  = f2(aHCO3);
+    document.getElementById('e_euHCO3').textContent = f2(euHCO3);
+    document.getElementById('e_BD').textContent     = f2(BD);
+    document.getElementById('e_pHR').textContent    = f3(pHR);
+    document.getElementById('e_eupH').innerHTML     = f3(eupH);
+
+    var flag = document.getElementById('e_flag');
+    flag.className = 'flag';
+    if(!isFinite(eupH)){ flag.classList.remove('show'); return; }
+    var msgs = [];
+    if(pH < 7.0) msgs.push('Umbilical artery pH < 7.0');
+    if(BD >= 12) msgs.push('Base deficit ≥ 12 mmol/L');
+    if(msgs.length){
+      flag.textContent = '⚠  ' + msgs.join('  ·  ') + ' — significant fetal acidemia; review per HIE protocol.';
+      flag.classList.add('warn','show');
+    } else {
+      flag.textContent = '✓  pH ≥ 7.0 and base deficit < 12 mmol/L (below cited HIE thresholds).';
+      flag.classList.add('ok','show');
+    }
+  }
+  function resetEuc(){ document.getElementById('e_ph').value=7.19; document.getElementById('e_pco2').value=29; calcEuc(); }
+
+  // ---- Method 2: Corrected pH to target pCO2 ----
+  function calcCorr(){
+    var pH   = parseFloat(document.getElementById('c_ph').value);
+    var pCO2 = parseFloat(document.getElementById('c_pco2').value);
+    var tgt  = parseFloat(document.getElementById('c_target').value);
+    var y = Math.pow(10, pH - 7.62 + LOG10(pCO2));
+    var euc = y * (24.5/(24.5 + (pCO2 - 53.8)/10));
+    var a = y / (191.2 + pCO2);
+    var HCO3corr = a * (191.2 + tgt);
+    var pHcorr = 7.62 + LOG10(HCO3corr / tgt);
+
+    document.getElementById('c_y').textContent        = f2(y);
+    document.getElementById('c_euc').textContent      = f2(euc);
+    document.getElementById('c_a').textContent        = f4(a);
+    document.getElementById('c_HCO3corr').textContent = f2(HCO3corr);
+    document.getElementById('c_pHcorr').innerHTML     = f3(pHcorr);
+  }
+  function resetCorr(){ document.getElementById('c_ph').value=6.92; document.getElementById('c_pco2').value=100; document.getElementById('c_target').value=53.8; calcCorr(); }
+
+  // ---- Method 3: Henderson-Hasselbalch ----
+  function calcHH(){
+    var hco3 = parseFloat(document.getElementById('h_hco3').value);
+    var pco2 = parseFloat(document.getElementById('h_pco2').value);
+    document.getElementById('h_ph').textContent = f3(6.1 + LOG10(hco3/(0.03*pco2)));
+    var pH2 = parseFloat(document.getElementById('h2_ph').value);
+    var pco22 = parseFloat(document.getElementById('h2_pco2').value);
+    document.getElementById('h2_hco3').innerHTML = f2(Math.pow(10, pH2-6.1)*pco22*0.03) + '<span class="u"> mmol/L</span>';
+  }
+
+  // ---- Wire up live calculation ----
+  ['e_ph','e_pco2'].forEach(function(id){ document.getElementById(id).addEventListener('input', calcEuc); });
+  ['c_ph','c_pco2','c_target'].forEach(function(id){ document.getElementById(id).addEventListener('input', calcCorr); });
+  ['h_hco3','h_pco2','h2_ph','h2_pco2'].forEach(function(id){ document.getElementById(id).addEventListener('input', calcHH); });
+
+  calcEuc(); calcCorr(); calcHH();
+</script>
+</body>
+</html>
